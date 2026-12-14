@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DROPZONE ONLINE</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% 0%,#30205c,transparent 42%),radial-gradient(ellipse at 95% 100%,#073b4b,transparent 40%),#090b18;color:#f5f6ff;font:16px system-ui,sans-serif;display:grid;place-items:center;padding:22px}
+main{width:min(100%,760px)}header{text-align:center;margin-bottom:22px}h1{font-size:clamp(42px,10vw,64px);letter-spacing:8px;margin:0;background:linear-gradient(90deg,#ad8aff,#40dcff);background-clip:text;color:transparent}header p{color:#aab1cc;letter-spacing:2px;font-size:12px}
+.card{background:#12172bea;border:1px solid #2a3151;border-radius:22px;padding:24px;box-shadow:0 24px 80px #0008;margin:14px 0}
+.tabs,.actions{display:flex;gap:8px}.tabs button,.secondary{flex:1;background:#202744;color:#dfe4ff;border:1px solid #343d61;padding:12px;border-radius:12px;cursor:pointer}.tabs .active{background:#5534a8;border-color:#9673fa}
+label{display:block;color:#cbd2ed;font-size:13px;margin:14px 0 7px}input,select{width:100%;padding:14px;border:1px solid #343d61;border-radius:12px;background:#0b1021;color:white;font:inherit}.primary{width:100%;padding:14px;border:0;border-radius:12px;margin-top:18px;background:linear-gradient(100deg,#7546df,#167eae);color:white;font-weight:750;font-size:16px;cursor:pointer}.primary:disabled{opacity:.6;cursor:wait}
+.msg{min-height:22px;margin-top:12px;color:#ffb5b5;font-size:14px}.msg.ok{color:#8df0c0}.muted{color:#aab1cc;font-size:13px;line-height:1.55}.hidden{display:none!important}.profile{display:flex;align-items:center;gap:13px}.avatar{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#8156ed,#1aafc9);display:grid;place-items:center;font-size:23px;font-weight:800}.pill{display:inline-block;border:1px solid #3b4770;border-radius:30px;padding:5px 10px;color:#c9d5ff;font-size:12px;margin-top:5px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.logout{background:transparent;border:1px solid #495276;color:#dce4ff;border-radius:10px;padding:9px 12px;cursor:pointer}.status{background:#0b1021;border:1px solid #30395e;padding:14px;border-radius:12px;margin-top:15px;line-height:1.5}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7de6a8;margin-right:8px}.warning{border-left:3px solid #e8b65a;padding-left:12px}
+.game{margin-top:16px}.board{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;background:#174b9b;padding:10px;border-radius:16px;max-width:560px;margin:14px auto}.cell{aspect-ratio:1;border-radius:50%;background:#09152c;border:2px solid #0d3471;cursor:pointer;display:grid;place-items:center}.disc{width:86%;height:86%;border-radius:50%;background:#101a31}.disc.red{background:radial-gradient(circle at 35% 30%,#ffb0aa,#ed454c 65%,#a91635)}.disc.yellow{background:radial-gradient(circle at 35% 30%,#fff5a2,#ffd43b 65%,#b77a08)}.gamebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.gamebar>*{flex:1;min-width:130px}.game h2{margin-bottom:5px}
+@media(max-width:520px){.card{padding:17px}.board{gap:4px;padding:7px}.cell{border-width:1px}}
+</style></head>
+<body><main>
+<header><h1>DROPZONE</h1><p>CONNECTE-TOI · JOUE · GRIMPE AU CLASSEMENT</p></header>
+<section class="card" id="auth">
+<div class="tabs"><button id="loginTab" class="active">Connexion</button><button id="signupTab">Créer un compte</button></div>
+<form id="authForm">
+<div id="pseudoField" class="hidden"><label for="pseudo">Pseudo</label><input id="pseudo" maxlength="18" autocomplete="nickname" placeholder="Ton pseudo"></div>
+<label for="email">Adresse e-mail</label><input id="email" type="email" required autocomplete="email" placeholder="toi@exemple.fr">
+<label for="password">Mot de passe</label><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="8 caractères minimum">
+<button class="primary" id="submit" type="submit">Se connecter</button>
+</form>
+<button class="primary" id="google" style="background:#26314f;margin-top:10px">Continuer avec Google</button>
+<div class="msg" id="authMsg" role="status"></div>
+<p class="muted">La connexion est gérée par Supabase. Le mot de passe n'est jamais stocké dans ce site.</p>
+</section>
+<section class="card hidden" id="dashboard">
+<div class="row"><div class="profile"><div class="avatar" id="avatar">D</div><div><strong id="playerName">Joueur</strong><br><span class="pill" id="elo">ELO 1000 · BRONZE</span></div></div><button class="logout" id="logout">Déconnexion</button></div>
+<div class="status"><span class="dot"></span><strong>Serveur connecté</strong><div class="muted" id="serverInfo">Compte authentifié.</div></div>
+<div class="game">
+<h2>Jouer contre l'IA</h2>
+<p class="muted">Entraîne-toi au Puissance 4 contre l'ordinateur. Cette partie est locale et ne change pas ton classement.</p>
+<div class="gamebar"><div><label for="difficulty">Difficulté</label><select id="difficulty"><option value="easy">Facile</option><option value="medium" selected>Moyen</option><option value="hard">Difficile</option></select></div><button class="secondary" id="newGame" style="margin-top:28px">Nouvelle partie</button></div>
+<div class="status" id="gameStatus" aria-live="polite">À toi de jouer ! Tu es rouge.</div>
+<div class="board" id="board" aria-label="Plateau de Puissance 4"></div>
+</div>
+<hr style="border-color:#30395e;margin:24px 0">
+<h2>Matchmaking en ligne</h2><p class="muted">Recherche un adversaire connecté à la même instance DROPZONE.</p>
+<button class="primary" id="findMatch">Trouver une partie</button><button class="secondary hidden" id="cancelMatch" style="width:100%;margin-top:9px">Annuler la recherche</button>
+<div class="msg" id="matchMsg" role="status"></div>
+<p class="muted warning">Le matchmaking enregistre la recherche d'adversaire. La partie en temps réel, la validation sécurisée des coups et la mise à jour ELO après match doivent encore être ajoutées avant les matchs compétitifs.</p>
+</section>
+<p class="muted" style="text-align:center">DROPZONE ONLINE · Site web</p>
+</main>
+<script src="./config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let supabaseClient=null,mode='login',currentUser=null,queueTimer=null;
+function message(id,text,ok=false){$(id).textContent=text;$(id).className='msg'+(ok?' ok':'')}
+function setMode(m){mode=m;$('loginTab').classList.toggle('active',m==='login');$('signupTab').classList.toggle('active',m==='signup');$('pseudoField').classList.toggle('hidden',m!=='signup');$('submit').textContent=m==='login'?'Se connecter':'Créer mon compte';$('password').autocomplete=m==='login'?'current-password':'new-password';message('authMsg','')}
+$('loginTab').onclick=()=>setMode('login');$('signupTab').onclick=()=>setMode('signup');
+function init(){if(!window.supabase){message('authMsg','Impossible de charger le module de connexion. Vérifie ta connexion internet.');return}
+if(!window.DROPZONE_CONFIG||!DROPZONE_CONFIG.url||!DROPZONE_CONFIG.anonKey||DROPZONE_CONFIG.url.includes('TON-PROJET')){message('authMsg','Configuration serveur manquante : ajoute l’URL et la clé publique Supabase dans config.js.');$('submit').disabled=true;$('google').disabled=true;return}
+supabaseClient=window.supabase.createClient(DROPZONE_CONFIG.url,DROPZONE_CONFIG.anonKey);
+supabaseClient.auth.getSession().then(({data,error})=>{if(error)message('authMsg',error.message);if(data.session)onSignedIn(data.session.user)});
+supabaseClient.auth.onAuthStateChange((event,session)=>{if(session)onSignedIn(session.user);else if(event==='SIGNED_OUT')showAuth()});
+}
+$('authForm').onsubmit=async e=>{e.preventDefault();if(!supabaseClient)return;const btn=$('submit');btn.disabled=true;btn.textContent='Connexion…';message('authMsg','');try{const email=$('email').value.trim(),password=$('password').value;
+if(mode==='signup'){const pseudo=$('pseudo').value.trim();if(!pseudo)throw Error('Choisis un pseudo.');const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{username:pseudo}}});if(error)throw error;if(!data.session){message('authMsg','Compte créé ! Vérifie ta boîte mail pour confirmer ton adresse.',true)}else message('authMsg','Compte créé.',true)}
+else{const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error}}
+catch(err){message('authMsg',err.message||'Connexion impossible.')}finally{btn.disabled=false;btn.textContent=mode==='login'?'Se connecter':'Créer mon compte'}};
+$('google').onclick=async()=>{if(!supabaseClient)return;const {error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href.split('#')[0]}});if(error)message('authMsg',error.message)};
+async function onSignedIn(user){if(!supabaseClient||currentUser?.id===user.id)return;currentUser=user;$('auth').classList.add('hidden');$('dashboard').classList.remove('hidden');$('playerName').textContent=user.user_metadata?.username||user.email.split('@')[0];$('avatar').textContent=$('playerName').textContent.slice(0,1).toUpperCase();$('serverInfo').textContent='Connecté avec '+user.email;
+const {data,error}=await supabaseClient.from('profiles').select('username,elo').eq('id',user.id).maybeSingle();if(!error&&data){$('playerName').textContent=data.username||$('playerName').textContent;$('avatar').textContent=$('playerName').textContent.slice(0,1).toUpperCase();const elo=data.elo??1000;$('elo').textContent='ELO '+elo+' · '+(elo>=1400?'OR':elo>=1150?'ARGENT':'BRONZE')}
+}
+function showAuth(){currentUser=null;$('dashboard').classList.add('hidden');$('auth').classList.remove('hidden');message('authMsg','')}
+$('logout').onclick=async()=>{if(supabaseClient)await supabaseClient.auth.signOut();stopPolling();showAuth()};
+
+// Puissance 4 contre une IA locale
+const ROWS=6,COLS=7,PLAYER=1,AI=2;
+let board=[],gameOver=false,thinking=false;
+function emptyBoard(){return Array.from({length:ROWS},()=>Array(COLS).fill(0))}
+function renderBoard(){const el=$('board');el.innerHTML='';for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const b=document.createElement('button');b.className='cell';b.type='button';b.setAttribute('aria-label','Colonne '+(c+1)+', ligne '+(r+1));const d=document.createElement('span');d.className='disc'+(board[r][c]===PLAYER?' red':board[r][c]===AI?' yellow':'');b.appendChild(d);b.disabled=gameOver||thinking||board[0][c]!==0;b.onclick=()=>playerMove(c);el.appendChild(b)}}
+function available(b){const a=[];for(let c=0;c<COLS;c++)if(b[0][c]===0)a.push(c);return a}
+function drop(b,c,p){for(let r=ROWS-1;r>=0;r--)if(!b[r][c]){b[r][c]=p;return r}return -1}
+function winner(b,p){for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(b[r][c]!==p)continue;for(const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]){let ok=true;for(let k=1;k<4;k++){let rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>=ROWS||cc<0||cc>=COLS||b[rr][cc]!==p){ok=false;break}}if(ok)return true}}return false}
+function finishCheck(){if(winner(board,PLAYER)){gameOver=true;$('gameStatus').textContent='Bravo ! Tu as gagné ! 🎉'}else if(winner(board,AI)){gameOver=true;$('gameStatus').textContent='L’ordinateur a gagné. Essaie encore !'}else if(!available(board).length){gameOver=true;$('gameStatus').textContent='Match nul !'}renderBoard();return gameOver}
+function playerMove(c){if(gameOver||thinking||board[0][c]!==0)return;drop(board,c,PLAYER);if(finishCheck())return;thinking=true;$('gameStatus').textContent='L’ordinateur réfléchit…';renderBoard();setTimeout(()=>{const c2=chooseAIMove();if(c2!==undefined)drop(board,c2,AI);thinking=false;if(!finishCheck())$('gameStatus').textContent='À toi de jouer ! Tu es rouge.'},350)}
+function scoreWindow(vals){let ai=vals.filter(x=>x===AI).length,pl=vals.filter(x=>x===PLAYER).length,empty=vals.filter(x=>x===0).length;if(ai===4)return 100000;if(pl===4)return -100000;if(ai===3&&empty===1)return 120;if(ai===2&&empty===2)return 12;if(pl===3&&empty===1)return -150;if(pl===2&&empty===2)return -10;return 0}
+function evaluate(b){let s=0;for(let r=0;r<ROWS;r++)if(b[r][3]===AI)s+=6;
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS-3;c++)s+=scoreWindow([b[r][c],b[r][c+1],b[r][c+2],b[r][c+3]]);
+for(let c=0;c<COLS;c++)for(let r=0;r<ROWS-3;r++)s+=scoreWindow([b[r][c],b[r+1][c],b[r+2][c],b[r+3][c]]);
+for(let r=0;r<ROWS-3;r++)for(let c=0;c<COLS-3;c++)s+=scoreWindow([b[r][c],b[r+1][c+1],b[r+2][c+2],b[r+3][c+3]]);
+for(let r=3;r<ROWS;r++)for(let c=0;c<COLS-3;c++)s+=scoreWindow([b[r][c],b[r-1][c+1],b[r-2][c+2],b[r-3][c+3]]);return s}
+function minimax(b,depth,alpha,beta,maximizing){if(winner(b,AI))return {score:100000+depth};if(winner(b,PLAYER))return {score:-100000-depth};const moves=available(b);if(!depth||!moves.length)return {score:evaluate(b)};let best={score:maximizing?-Infinity:Infinity,col:moves[0]};for(const c of moves){const copy=b.map(row=>row.slice());drop(copy,c,maximizing?AI:PLAYER);const result=minimax(copy,depth-1,alpha,beta,!maximizing);if(maximizing?result.score>best.score:result.score<best.score)best={score:result.score,col:c};if(maximizing)alpha=Math.max(alpha,best.score);else beta=Math.min(beta,best.score);if(beta<=alpha)break}return best}
+function chooseAIMove(){const moves=available(board),level=$('difficulty').value;if(!moves.length)return undefined;
+if(level==='easy'){if(Math.random()<.55)return moves[Math.floor(Math.random()*moves.length)];}
+if(level==='medium'){for(const c of moves){const b=board.map(r=>r.slice());drop(b,c,AI);if(winner(b,AI))return c}for(const c of moves){const b=board.map(r=>r.slice());drop(b,c,PLAYER);if(winner(b,PLAYER))return c}return moves[Math.floor(Math.random()*moves.length)]}
+return minimax(board,level==='hard'?5:3,-Infinity,Infinity,true).col}
+function newGame(){board=emptyBoard();gameOver=false;thinking=false;$('gameStatus').textContent='À toi de jouer ! Tu es rouge.';renderBoard()}
+$('newGame').onclick=newGame;$('difficulty').onchange=()=>{if(!gameOver)newGame()};newGame();
+
+async function findMatch(){if(!currentUser)return;message('matchMsg','Recherche d’un adversaire…');$('findMatch').disabled=true;$('cancelMatch').classList.remove('hidden');const {data,error}=await supabaseClient.rpc('join_matchmaking_queue');if(error){message('matchMsg','Erreur matchmaking : '+error.message);$('findMatch').disabled=false;$('cancelMatch').classList.add('hidden');return}
+if(data?.game_id){message('matchMsg','Adversaire trouvé ! Identifiant de partie : '+data.game_id,true);$('findMatch').disabled=false;$('cancelMatch').classList.add('hidden');return}
+message('matchMsg','En attente d’un adversaire… Garde cette page ouverte.',true);startPolling()}
+function startPolling(){stopPolling();queueTimer=setInterval(async()=>{if(!currentUser)return;const {data,error}=await supabaseClient.from('match_queue').select('game_id,status').eq('user_id',currentUser.id).maybeSingle();if(error)return;if(data?.status==='matched'&&data.game_id){stopPolling();message('matchMsg','Adversaire trouvé ! Identifiant de partie : '+data.game_id,true);$('findMatch').disabled=false;$('cancelMatch').classList.add('hidden')}},3000)}
+function stopPolling(){if(queueTimer)clearInterval(queueTimer);queueTimer=null}
+$('findMatch').onclick=findMatch;
+$('cancelMatch').onclick=async()=>{stopPolling();const {error}=await supabaseClient.rpc('leave_matchmaking_queue');message('matchMsg',error?'Erreur : '+error.message:'Recherche annulée.');$('findMatch').disabled=false;$('cancelMatch').classList.add('hidden')};
+init();
+</script></body></html>
